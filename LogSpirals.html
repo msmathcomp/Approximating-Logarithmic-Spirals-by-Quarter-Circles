@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    
+    <title>Approximating Logarithmic Spirals by Quarter Circles</title>
+    <style type="text/css">
+        * {
+            margin: 0px;
+            padding: 0px;
+        }
+        
+        #CSConsole {
+            background-color: #FAFAFA;
+            border-top: 1px solid #333333;
+            bottom: 0px;
+            height: 200px;
+            overflow-y: scroll;
+            position: fixed;
+            width: 100%;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cindyjs.org/dist/v0.8/CindyJS.css">
+    <script type="text/javascript" src="https://cindyjs.org/dist/v0.8/Cindy.js"></script>
+<script id="csdraw" type="text/x-cindyscript">
+  // Script for the Logarithmic Spiral 
+  println("Code for the paper 'Approximating Logarithmic Spirals by Quarter Circles'");
+
+  // Update Sliders
+  numIterationsPoint.printlabel = round(numIterationsPoint.x) + 33 + " iterations";
+  numIterations = round(numIterationsPoint.x) + 33;
+
+  if(
+    spiralLinePoint.x > -27.5,
+
+    spiralLinePoint.printlabel = "Show Lines";
+    spiralLinePoint.color = [1.,1.,0.];
+    showLines = true,
+
+    spiralLinePoint.printlabel = "Hide Lines";
+    spiralLinePoint.color = [0.,0.,0.];
+    showLines = false
+  );
+  
+  if(
+    rectangleConstructionPoint.x > -27.5,
+
+    rectangleConstructionPoint.printlabel = "Show Rectangles";
+    rectangleConstructionPoint.color = [1.,1.,0.];
+    showRectangles = true,
+
+    rectangleConstructionPoint.printlabel = "Hide Rectangles";
+    rectangleConstructionPoint.color = [0.,0.,0.];
+    showRectangles = false
+  );
+  
+  if(
+    spiralPoint.x > -27.5,
+
+    spiralPoint.printlabel = "Show Spiral";
+    spiralPoint.color = [1.,1.,0.];
+    showSpiral = true,
+
+    spiralPoint.printlabel = "Hide Spiral";
+    spiralPoint.color = [0.,0.,0.];
+    showSpiral = false
+  );
+
+
+  // Draw feasible region
+  fillpoly(
+    [[0,0], [-50.,50.], [-50., 0.]],
+    color->(0.,1.,0.),
+    alpha->0.25
+  );
+  drawtext(
+    (-35,0.25),
+    "Feasible Region",
+    color->(0,0,0)  
+  );
+
+
+  // Function to draw a line segment from the currentPoint onto the line in the offset direction
+  lineSegment(currentPoint, offset, line) := (
+  
+    // Create an offset point to the right
+    helpPoint = point(currentPoint.xy + offset);
+    // Compute the line through the current point and the offset
+    helpLine = cross(currentPoint, helpPoint);
+    // Compute the intersection with the second line and the the line
+    intersectionPoint = cross(line, helpLine);
+    // Draw the segment between the points and the new point
+    if(
+      showLines,
+      draw(currentPoint, intersectionPoint);
+      draw(intersectionPoint);  
+    );
+    // Return intersectionPoint
+    [intersectionPoint, helpLine];
+  );
+
+
+  //Actual Main Script
+
+  currentPoint = controlPoint;
+  horizontal = true;
+  lineList = [];
+  s = -1. * controlPoint.y / controlPoint.x;
+
+  repeat(numIterations, i, // Run for numIterations many iterations, call i the number of iterations
+
+    // Draw the iterations for Figure 3a
+    if(
+      horizontal, // if we want to draw a horizontal line
+      currentPointAndHelpLine = lineSegment(currentPoint, (1,0), secondLine), // draw it
+      currentPointAndHelpLine = lineSegment(currentPoint, (0,1), firstLine); // otherwise draw a vertical line
+    );
+    previousPoint = currentPoint;
+    currentPoint = currentPointAndHelpLine_1;
+    lineList = append(lineList, currentPointAndHelpLine_2);
+    horizontal = !horizontal;
+
+    // Only draw Rectangles and quarter Circles once we have closed the first rectangle
+    if(
+      i > 3, // from the fourth iteration onward, draw the continuation lines
+
+
+      // Draw the iterations for Figure 3b
+      rectanglePoint = cross(lineList_1, lineList_4);
+      lineList = lineList_[2,3,4];
+      if(showRectangles,draw(currentPoint, rectanglePoint),);
+
+      // Draw the quarter Circle
+      b = dist(previousPoint.xy, rectanglePoint.xy);
+      radius = s * s * b / (1. - s);
+      rotation = mod(i,4) * pi / 2.;
+      if(
+        showSpiral,
+        drawarc(
+          previousPoint.xy + radius * (cos(pi/2 - rotation), sin(pi/2 -rotation)),
+          previousPoint.xy + radius * (cos(3*pi/4 - rotation), sin(3*pi/4 - rotation)),
+          previousPoint.xy + radius * (cos(pi - rotation), sin(pi - rotation))
+        );
+      );
+    );
+
+  );
+
+;
+
+</script>
+    <script type="text/javascript">
+var cdy = CindyJS({
+  scripts: "cs*",
+  defaultAppearance: {
+    dimDependent: 0.7,
+    fontFamily: "sans-serif",
+    lineSize: 1,
+    pointSize: 5.0,
+    textsize: 12.0
+  },
+  angleUnit: "°",
+  geometry: [
+    {name: "controlPoint", type: "Free", pos: [4.0, -2.1333333333333333, -0.26666666666666666], color: [1.0, 0.0, 0.0], labeled: true},
+    {name: "origin", type: "Free", pos: [0.0, -0.0, 4.0], color: [1.0, 0.0, 0.0], visible: false, labeled: true},
+    {name: "firstLine", type: "Join", color: [0.0, 0.0, 1.0], args: ["controlPoint", "origin"], labeled: true},
+    {name: "secondLine", type: "Orthogonal", color: [0.0, 0.0, 1.0], args: ["firstLine", "origin"], labeled: true},
+
+    {name: "iterationSliderLeft", type:"Free", pos:[-30,-20], pinned:true, visible:false},
+    {name: "iterationSliderRight", type:"Free", pos:[-10,-20], pinned:true, visible:false},
+    {name: "iterationSliderLine", type:"Segment", args:["iterationSliderLeft","iterationSliderRight"], color: [0., 0., 0.]},
+    {name: "numIterationsPoint", type:"PointOnSegment", args:["iterationSliderLine"], pos:[-23,-20], labeled:true, printname:"10 iterations", color: [1.,1.,0.]},
+
+    {name: "spiralLineLeft", type:"Free", pos:[-30,-22], pinned:true, visible:false},
+    {name: "spiralLineRight", type:"Free", pos:[-25,-22], pinned:true, visible:false},
+    {name: "spiralLineLine", type:"Segment", args:["spiralLineLeft","spiralLineRight"], color: [0.,0.,0.]},
+    {name: "spiralLinePoint", type:"PointOnSegment", args:["spiralLineLine"], pos:[-25,-22], labeled:true, printname:"Show Lines", color: [1.,1.,0.]},
+
+    {name: "rectangleConstructionLeft", type:"Free", pos:[-30,-24], pinned:true, visible:false},
+    {name: "rectangleConstructionRight", type:"Free", pos:[-25,-24], pinned:true, visible:false},
+    {name: "rectangleConstructionLine", type:"Segment", args:["rectangleConstructionLeft","rectangleConstructionRight"], color: [0.,0.,0.]},
+    {name: "rectangleConstructionPoint", type:"PointOnSegment", args:["rectangleConstructionLine"], pos:[-25,-24], labeled:true, printname:"Show Rectangles", color: [1.,1.,0.]},
+
+    {name: "spiralLeft", type:"Free", pos:[-30,-26], pinned:true, visible:false},
+    {name: "spiralRight", type:"Free", pos:[-25,-26], pinned:true, visible:false},
+    {name: "spiralLine", type:"Segment", args:["spiralLeft","spiralRight"], color: [0.,0.,0.]},
+    {name: "spiralPoint", type:"PointOnSegment", args:["spiralLine"], pos:[-25,-26], labeled:true, printname:"Show Spiral", color: [1.,1.,0.]},
+  ],
+  ports: [{
+    width: 800,
+    height: 600,
+    id: "CSCanvas",
+    transform: [{visibleRect: [-35.18, 16.94, 39.7, -17.22]}],
+    axes: true,
+    grid: 1.0,
+    snap: true,
+    background: "rgb(255,255,255)"
+  }],
+  csconsole: false,
+  cinderella: {build: 2099, version: [3, 0, 2099]}
+});
+    </script>
+</head>
+<body>
+    <h1>CindyJS Code accompanying "Approximating Logarithmic Spirals by Quarter Circles"</h1>
+
+    <p>
+      Code implementing the <a href="https://ms-math-computer.science/publications.html#LogSpirals">publication</a> "Approximating Logarithmic Spirals by Quarter Circles", 2021: Ulrich Reitebuch, Martin Skrodzki, and Konrad Polthier. This implementation was created during the CIRM graduate school "Illustration as a Mathematical Research Technique".
+      I would like to thank Michael Martin Katzenberger for his help and constructive suggestions in putting this together.
+    </p>
+
+    <div id="CSCanvas"></div>
+</body>
+</html>
